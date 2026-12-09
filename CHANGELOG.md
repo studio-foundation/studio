@@ -3,9 +3,27 @@
 All notable changes to Studio. The root and all 6 packages share one version
 ([unified versioning](CLAUDE.md#versioning--releases)) — an entry here covers every package.
 
-Pre-1.0, a breaking change earns a MINOR bump, not a MAJOR. Breaking entries are marked.
+Since 1.0.0, a breaking change earns a MAJOR bump (before it, a MINOR). Breaking entries are marked.
 
 Full notes for each version live on its [GitHub release](https://github.com/studio-foundation/studio/releases).
+
+## [1.0.0] — 2026-12-09
+
+### Stability
+
+- The `.studio/` YAML schema (pipelines, contracts, agents, tools, inputs, `config.yaml`), the CLI commands and flags, and the tool-name formats (dash at runtime, dot in contract YAML) are stable. A breaking change to any of them now requires a major version and ships with a migration path. Existing 0.31.0 configs run unchanged.
+
+### Contracts
+
+- `tool_calls.forbidden_tools` on a contract: the first call to a listed tool is not executed, and the stage fails at once without retrying. A provider 401 or 403 stops a stage the same way, since a retry cannot change a refused credential. Both are reported as `failed` with the reason on the stage's error line; no new stage status. (#386, STU-1713)
+
+### Runner
+
+- A call to a tool outside the agent's `tools:` list ends the stage after one attempt instead of retrying, on both the turn-loop and agent-loop provider paths. (#388, STU-2205)
+
+### CLI
+
+- A failed stage's summary prints its attempt count (`✗ FAILED (1 attempt)`, `✗ FAILED (3 attempts)`) instead of claiming every attempt was exhausted. (#387, STU-2206)
 
 ## [0.31.0] — 2026-11-19
 

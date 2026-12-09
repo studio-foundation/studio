@@ -130,14 +130,13 @@ Studio uses **unified (lockstep) versioning**: the root and all 6 packages alway
 - **One version, bumped together.** Never hand-edit a single package's `version`. Run `pnpm version:bump <semver>` ([scripts/bump-version.mjs](scripts/bump-version.mjs)), which rewrites all 7 `package.json` files (root + 6 packages) to the same number. `studio --version` reads it from `cli/package.json`.
 - **`workspace:*` for internal deps.** Packages never pin each other's version, so a bump needs no cross-package coordination.
 - **Bump at release time, not per PR.** Feature and fix PRs do NOT touch the version. When releasing, a dedicated `chore: bump version to X.Y.Z` commit batches all merged work into one bump.
-- **Semver rule (pre-1.0 / 0.x).** Classify by **reachable surface, not by lines added.** The whole rule reduces to one question about a change:
+- **Semver rule.** Classify by **reachable surface, not by lines added.** The whole rule reduces to one question about a change:
 
   > **Could an existing `.studio/` config author now write something they couldn't before, or does their current config break?**
 
-  - **No** — the change is a bug fix, internal machinery, or observability, and no `.studio/` surface grew → **PATCH** (`0.8.2 → 0.8.3`).
-  - **Yes, a new thing they can reach** — a new YAML key, CLI flag, or documented status/output they author configs against → **MINOR** (`0.8.2 → 0.9.0`).
-  - **Their existing config breaks** → **MINOR** in 0.x (post-1.0 this becomes MAJOR).
-  - A breaking change does **not** force `1.0.0`. The jump to 1.0 is an explicit product decision, never an automatic consequence of a breaking change.
+  - **No** — the change is a bug fix, internal machinery, or observability, and no `.studio/` surface grew → **PATCH** (`1.2.3 → 1.2.4`).
+  - **Yes, a new thing they can reach** — a new YAML key, CLI flag, or documented status/output they author configs against → **MINOR** (`1.2.3 → 1.3.0`).
+  - **Their existing config breaks** → **MAJOR** (`1.2.3 → 2.0.0`), and it ships with a migration path, not just a changelog line. Before 1.0.0 this was a MINOR.
 
   **Why classify this way:** the old "any new feature → minor" rule tripped on every fix, because almost every fix adds *some* internal surface (a new enum value, a persisted field, a guard). Minor inflated; PATCH never fired; the number stopped carrying signal. Adding code in service of a bug fix is still a **PATCH** — what moves the minor is new surface a config author can *reach*, not new surface that merely exists.
 
@@ -158,17 +157,9 @@ When work merges to `main` and there are unreleased commits, say so and name the
 
 Surface it at a checkpoint — after a merge, at the end of a work session — not in the middle of an unrelated task.
 
-### When Studio goes 1.0
+### What 1.0 promises
 
-`1.0.0` means one thing: **an existing `.studio/` config will keep working until a major bump.** It's a stability promise, not a quality bar or a maturity verdict. Studio can be good and stay at `0.x` indefinitely; the cost of staying is zero.
-
-Three criteria, all required:
-
-1. **The YAML surface could be frozen.** The keys in `pipeline`/`contract`/`agent` files stop moving. Adding or renaming config keys each cycle means no.
-2. **Configs exist that this repo doesn't control.** While every `.studio/` in the world is one of ours, `1.0` buys nothing — breaking changes are free and we know it.
-3. **A breaking change has a migration path**, not just a changelog line.
-
-**Tripwire:** three consecutive releases with no config-breaking change, without effort spent avoiding one. That's the signal the surface stabilized on its own — data, not a feeling. Until it fires, the question isn't open, and `MAJOR` is never derived from commits.
+`1.0.0` means one thing: **an existing `.studio/` config keeps working until a major bump.** It's a stability promise, not a quality bar. The stable surface is the `.studio/` YAML schema (pipelines, contracts, agents, tools, inputs, `config.yaml`), the CLI commands and flags, and the tool-name formats (dash at runtime, dot in contract YAML). Internal package APIs are not part of it: the packages ship inside the binary, not as libraries.
 
 ## Tools
 

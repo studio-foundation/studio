@@ -101,8 +101,8 @@ never plugin → won't-do. A marketplace package costs nothing to publish and st
 removable, overridable and pinnable, so a wrong guess there is cheap; only the kernel —
 privileged and unremovable — needs a second caller to earn its place. Studio has a handful
 of downstream projects, all of them ours, so holding a finding until n=2 holds it forever.
-It is the trade CLAUDE.md already makes for 1.0: while every `.studio/` in the world is
-ours, a bad call is a sed across three repos, not a migration guide.
+While every `.studio/` in the world is ours, a bad call is a sed across three repos; since
+1.0.0 a bad call in the kernel's config surface also costs a major bump and a migration guide.
 
 ## 5. Ship it
 

@@ -26,11 +26,10 @@ Read every commit. The **highest** matching row wins.
 
 | Level | Criteria — any one is sufficient |
 |---|---|
-| **MINOR** `0.5.2 → 0.6.0` | A new capability reachable from YAML or the CLI (new stage type, new contract key, new command/flag, new tool). **Or** any breaking change: a config key removed or renamed, a default changed, an output shape changed, a previously-accepted config now rejected. |
-| **PATCH** `0.5.2 → 0.5.3` | Only backward-compatible bug fixes, plus docs/CI/test-only commits. Every existing `.studio/` config keeps working untouched. |
-| **MAJOR** `0.x → 1.0.0` | **Never derived from commits.** See CLAUDE.md § *When Studio goes 1.0* for the criteria and the tripwire that opens the question. If it hasn't fired, propose MINOR and say why. |
-
-Pre-1.0, a breaking change earns MINOR, not MAJOR. That is deliberate — do not "upgrade" it.
+| **MAJOR** `1.2.3 → 2.0.0` | Any breaking change: a config key removed or renamed, a default changed, an output shape changed, a previously-accepted config now rejected, a CLI flag removed, a tool-name format changed. Needs a migration path in the notes. |
+| **MINOR** `1.2.3 → 1.3.0` | A new capability reachable from YAML or the CLI (new stage type, new contract key, new command/flag, new tool). |
+| **PATCH** `1.2.3 → 1.2.4` | Only backward-compatible bug fixes, plus docs/CI/test-only commits. Every existing `.studio/` config keeps working untouched. |
+Since 1.0.0 the stable surface is the one CLAUDE.md § *What 1.0 promises* names. A change outside it (internal package APIs) is never MAJOR.
 
 Commits that look like features but are not: test-only fixes, CI changes, dependency bumps, docs. A `feat:` prefix is a claim, not proof — check what the commit actually changed.
 
@@ -97,7 +96,7 @@ version.
 - **Third-party actions blocked at startup.** The repo allows GitHub-owned actions plus an
   explicit pattern list; a workflow using anything else dies with `startup_failure` and no
   job logs. Check `gh api repos/studio-foundation/studio/actions/permissions/selected-actions`.
-- **Calling a breaking change MAJOR.** Pre-1.0, breaking is MINOR.
+- **Calling a breaking change MINOR.** That was the 0.x rule; since 1.0.0, breaking is MAJOR.
 - **Hand-editing one `package.json`.** Use `pnpm version:bump`; all 7 move together.
 - **Bumping inside a feature PR.** Bumps are their own commit, at release time.
 - **Shipping a version with no `CHANGELOG.md` entry.** Write it in the bump commit; after the release is cut nobody comes back for it.
