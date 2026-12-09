@@ -76,6 +76,16 @@ describe('deriveStageStatus', () => {
     expect(stageStatus).toBe('cancelled');
   });
 
+  it('ralph blocked → stage failed', () => {
+    const ralphResult: RalphResult<unknown> = {
+      status: 'blocked',
+      lastResult: { error: 'Forbidden tool call: x' },
+      attempts: 1,
+    };
+
+    expect(deriveStageStatus(ralphResult)).toBe('failed');
+  });
+
   it('throws error for invalid ralph status', () => {
     const invalidResult = {
       status: 'invalid_status' as any,

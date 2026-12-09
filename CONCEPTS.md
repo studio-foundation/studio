@@ -74,6 +74,16 @@ tool_calls:
 
 Both bounds count **successful** calls, like every other tool rule, and both spellings of a tool name resolve to the same tool. A tool the block does not name is unconstrained by it, and a contract with no `per_tool` validates exactly as before.
 
+**`forbidden_tools`** names tools the stage must never call. Every other rule here checks the result after the agent finished; this one checks the path while it runs. The first call to a listed tool is not executed: the attempt stops there and the stage fails at once, without spending its remaining attempts. An agent that reaches its goal by a forbidden route has not met the contract, and retrying it only asks it to find another way around.
+
+```yaml
+tool_calls:
+  forbidden_tools:
+    - shell.run_command    # either spelling of the name matches
+```
+
+The same early stop applies when the provider refuses the credentials (HTTP 401 or 403): no retry can change that answer. Both end RALPH with its `blocked` outcome, which the stage reports as `failed`, with the reason on its error line. `pre_tool_use` hooks are unaffected: they still see every call that is not forbidden, and a hook that blocks a call still hands the refusal back to the agent to work with.
+
 ### Field-level validation (`schema.fields`)
 
 `required_fields` only checks that a top-level key is present. `schema.fields` goes further, declaratively: the type a field must hold, the set of values it may take, and — for objects and arrays — the shape of what's nested inside. It fires only for fields that are present, so it composes cleanly with `required_fields` (presence) rather than duplicating it.
@@ -819,7 +829,7 @@ pending → running → success
                   → skipped
 ```
 
-`deriveStageStatus(ralphResult)` in `engine/src/state/status-derivation.ts` maps RALPH results to stage status. ralph `success` → stage `success`. ralph `exhausted` → stage `failed`. Simple and deterministic.
+`deriveStageStatus(ralphResult)` in `engine/src/state/status-derivation.ts` maps RALPH results to stage status. ralph `success` → stage `success`. ralph `exhausted` → stage `failed`. ralph `blocked` (a forbidden tool, or access refused) → stage `failed`, after one attempt. ralph `cancelled` → stage `cancelled`. Simple and deterministic.
 
 ---
 

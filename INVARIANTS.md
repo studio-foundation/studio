@@ -74,7 +74,7 @@ The engine still *reads* what goes into one — `.studio/skills/*.skill.md` and 
 
 **Description:** A stage's status is decided in three places, in this order, and nowhere else:
 
-1. **[`deriveStageStatus(ralphResult)`](engine/src/state/status-derivation.ts)** — total over RALPH's three outcomes: `success → success`, `exhausted → failed`, `cancelled → cancelled`, `throw` otherwise.
+1. **[`deriveStageStatus(ralphResult)`](engine/src/state/status-derivation.ts)** — total over RALPH's four outcomes: `success → success`, `exhausted → failed`, `blocked → failed`, `cancelled → cancelled`, `throw` otherwise. `blocked` is RALPH stopping before validation because the executor marked the result non-retryable; RALPH reads only that boolean, never what caused it (INV-02).
 2. **Post-validation**, when and only when the contract declares `post_validation.rejection_detection` — a rejecting verdict turns `success` into `rejected`. The field, the accepted values and the rejected values are read from the contract YAML; none of them is hardcoded.
 3. **`on_stage_complete` hooks**, per each hook's own `on_failure`: `warn` (default) leaves the status alone, `reject` turns it into `rejected`, `fail` into `failed`.
 
@@ -92,7 +92,7 @@ pending | running | success | failed | skipped | rejected | cancelled | interrup
 
 `StageLifecycleState` in [`state-machine.ts`](engine/src/state/state-machine.ts) covers the seven a stage transitions through, `interrupted` excluded.
 
-**Enforced by:** [`engine/src/state/status-derivation.ts`](engine/src/state/status-derivation.ts): exhaustive mapping with a `throw` for unknown states. `RalphResult` is a discriminated union with 3 states: `success | exhausted | cancelled`. [`engine/src/state/state-machine.ts`](engine/src/state/state-machine.ts): `transition()` throws on any pair absent from `VALID_TRANSITIONS`, so a status cannot be reached by assignment from an arbitrary state.
+**Enforced by:** [`engine/src/state/status-derivation.ts`](engine/src/state/status-derivation.ts): exhaustive mapping with a `throw` for unknown states. `RalphResult` is a discriminated union with 4 states: `success | exhausted | blocked | cancelled`. [`engine/src/state/state-machine.ts`](engine/src/state/state-machine.ts): `transition()` throws on any pair absent from `VALID_TRANSITIONS`, so a status cannot be reached by assignment from an arbitrary state.
 
 **What breaks if violated:** This was an early architectural bug where stage status did not match task result. If a step starts inferring a verdict — reading the output and deciding for itself what it means — the pipeline becomes unpredictable and a config author loses the ability to say what "rejected" means for their domain.
 

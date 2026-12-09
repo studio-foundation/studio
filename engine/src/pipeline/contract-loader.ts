@@ -17,7 +17,7 @@ const FIELD_SPEC_FIELDS = ['type', 'enum', 'required_fields', 'fields', 'items']
 const EXPECTED_OUTPUTS_FIELDS = ['files'] as const;
 const TOOL_CALLS_FIELDS = [
   'minimum', 'maximum', 'required_tools', 'required_tool_groups', 'counted_tools',
-  'per_tool',
+  'per_tool', 'forbidden_tools',
 ] as const;
 const PER_TOOL_FIELDS = ['minimum', 'maximum'] as const;
 const VALIDATOR_FIELDS = ['name', 'command', 'timeout_ms'] as const;

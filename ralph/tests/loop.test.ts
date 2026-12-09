@@ -447,6 +447,41 @@ describe('ralph loop', () => {
     });
   });
 
+  it('returns blocked on the first non-retryable result, before validating it', async () => {
+    const executor = vi.fn().mockResolvedValue({ retryable: false });
+    const validator = vi.fn().mockReturnValue({ valid: true, errors: [], warnings: [] });
+    const onRetry = vi.fn();
+
+    const result = await ralph<{ retryable?: boolean }>({
+      executor,
+      validator,
+      maxAttempts: 3,
+      retryStrategy: noDelay(),
+      isRetryable: (r) => r.retryable !== false,
+      onRetry,
+    });
+
+    expect(result).toEqual({ status: 'blocked', lastResult: { retryable: false }, attempts: 1 });
+    expect(executor).toHaveBeenCalledTimes(1);
+    expect(validator).not.toHaveBeenCalled();
+    expect(onRetry).not.toHaveBeenCalled();
+  });
+
+  it('keeps retrying while isRetryable returns true', async () => {
+    const validator = vi.fn().mockReturnValue({ valid: false, errors: ['nope'], warnings: [] });
+
+    const result = await ralph<object>({
+      executor: async () => ({}),
+      validator,
+      maxAttempts: 3,
+      retryStrategy: noDelay(),
+      isRetryable: () => true,
+    });
+
+    expect(result.status).toBe('exhausted');
+    expect(result.attempts).toBe(3);
+  });
+
   it('stops immediately without retrying when isFatal returns true', async () => {
     const executor = vi.fn().mockResolvedValue({ error: 'ImportError at startup' });
     const validator = vi.fn().mockReturnValue({ valid: false, errors: ['ImportError at startup'], warnings: [] });

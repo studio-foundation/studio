@@ -7,7 +7,7 @@ import { accumulateTokenUsage, emptyTokenUsage } from '@studio-foundation/contra
 import { buildPrompt, hasFields, type TaskInput, type AgentContext, type ExecutionContext } from './prompt-builder.js';
 import { shouldCachePrompt } from './prompt-cache.js';
 import { compactMessages } from './compact.js';
-import type { ToolRegistry } from './tools/tool-registry.js';
+import { normalizeToolName, type ToolRegistry } from './tools/tool-registry.js';
 import { ToolExecutor } from './tools/tool-executor.js';
 import type { ProviderRegistry } from './providers/registry.js';
 import { isAgentLoopProvider } from './providers/provider.js';
@@ -16,6 +16,9 @@ import type { SkillContent } from './plugins/plugin-loader.js';
 
 /** Prefix used to identify unauthorized tool calls in error messages. */
 export const UNAUTHORIZED_TOOL_ERROR_PREFIX = 'Unauthorized tool call:';
+
+/** Prefix of the error recorded when an agent calls a tool its contract forbids. */
+export const FORBIDDEN_TOOL_ERROR_PREFIX = 'Forbidden tool call:';
 
 export interface RunAgentConfig {
   agent: ResolvedAgentConfig;
@@ -60,6 +63,10 @@ interface AttemptProgress {
   tool_calls: ToolCall[];
   token_usage: TokenUsage;
   timing?: LoopTiming;
+  /** Why the attempt was stopped for good, once `block` has been called. */
+  blocked?: string;
+  /** Ends the attempt and aborts the provider call; the first reason wins. */
+  block: (reason: string) => void;
 }
 
 /**
@@ -94,6 +101,12 @@ export interface AgentRunResult extends LoopTiming {
    * than rejecting, so the stage keeps the attempts it has left (STU-1489).
    */
   error?: string;
+  /**
+   * False when no further attempt can change the outcome: a tool the contract
+   * forbids was called, or the provider refused access (401/403). Absent means
+   * retryable.
+   */
+  retryable?: boolean;
 }
 
 const DEFAULT_MAX_TOOL_CALLS = 20; // Safety limit for tool calling loop
@@ -111,20 +124,30 @@ const DEFAULT_KEEP_LAST_TURNS = 2; // Turns kept verbatim by compaction when uns
 export async function runAgent(config: RunAgentConfig): Promise<AgentRunResult> {
   const { timeoutMs, signal: externalSignal } = config;
   const startTime = Date.now();
-  const progress: AttemptProgress = { tool_calls: [], token_usage: emptyTokenUsage() };
+  // An agent-loop provider may catch what its tool callback throws and carry
+  // on, so a block also aborts the provider call to make it stop.
+  const blockController = new AbortController();
+  const progress: AttemptProgress = {
+    tool_calls: [],
+    token_usage: emptyTokenUsage(),
+    block: (reason) => {
+      progress.blocked ??= reason;
+      blockController.abort();
+    },
+  };
 
   const timeoutController = timeoutMs === undefined ? undefined : new AbortController();
   const timer = timeoutController === undefined
     ? undefined
     : setTimeout(() => timeoutController.abort(), timeoutMs);
-  const signal = timeoutController === undefined
-    ? externalSignal
-    : externalSignal
-      ? AbortSignal.any([externalSignal, timeoutController.signal])
-      : timeoutController.signal;
+  const signal = AbortSignal.any(
+    [externalSignal, timeoutController?.signal, blockController.signal]
+      .filter((s): s is AbortSignal => s !== undefined),
+  );
 
   try {
-    return await runAgentAttempt(config, signal, progress);
+    const result = await runAgentAttempt(config, signal, progress);
+    if (progress.blocked === undefined) return result;
   } catch (err) {
     // The pipeline's own cancellation is the one throw that must keep
     // propagating: ralph reads it as 'cancelled', and swallowing it here would
@@ -132,25 +155,45 @@ export async function runAgent(config: RunAgentConfig): Promise<AgentRunResult> 
     if (externalSignal?.aborted) {
       throw err;
     }
-    // Everything else — a provider network error, a rate limit the SDK raised
-    // instead of wrapping, an AgentLoopProvider that rejected rather than
-    // resolving with `error` — is one failed attempt, not a stage-ending throw.
-    // Returned as an ordinary AgentRunResult so it reaches RALPH with the
-    // stage's remaining attempts intact (STU-1489).
-    return {
-      output: null,
-      tool_calls: progress.tool_calls,
-      tool_calls_count: progress.tool_calls.filter(tc => !tc.error).length,
-      duration_ms: Date.now() - startTime,
-      token_usage: progress.token_usage.total_tokens > 0 ? progress.token_usage : undefined,
-      ...progress.timing,
-      error: timeoutController?.signal.aborted
-        ? `Agent timed out after ${timeoutMs}ms`
-        : `Agent execution failed: ${describeThrown(err)}`,
-    };
+    if (progress.blocked === undefined) {
+      // Everything else — a provider network error, a rate limit the SDK raised
+      // instead of wrapping, an AgentLoopProvider that rejected rather than
+      // resolving with `error` — is one failed attempt, not a stage-ending throw.
+      // Returned as an ordinary AgentRunResult so it reaches RALPH with the
+      // stage's remaining attempts intact (STU-1489).
+      return {
+        output: null,
+        tool_calls: progress.tool_calls,
+        tool_calls_count: progress.tool_calls.filter(tc => !tc.error).length,
+        duration_ms: Date.now() - startTime,
+        token_usage: progress.token_usage.total_tokens > 0 ? progress.token_usage : undefined,
+        ...progress.timing,
+        error: timeoutController?.signal.aborted
+          ? `Agent timed out after ${timeoutMs}ms`
+          : `Agent execution failed: ${describeThrown(err)}`,
+        ...(isAccessDenied(err) ? { retryable: false } : {}),
+      };
+    }
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }
+
+  return {
+    output: null,
+    tool_calls: progress.tool_calls,
+    tool_calls_count: progress.tool_calls.filter(tc => !tc.error).length,
+    duration_ms: Date.now() - startTime,
+    token_usage: progress.token_usage.total_tokens > 0 ? progress.token_usage : undefined,
+    ...progress.timing,
+    error: progress.blocked,
+    retryable: false,
+  };
+}
+
+/** A provider SDK error carrying an HTTP 401 or 403: the credentials, not the attempt, are wrong. */
+function isAccessDenied(err: unknown): boolean {
+  const status = (err as { status?: unknown } | null)?.status;
+  return status === 401 || status === 403;
 }
 
 /** Message of a thrown value, keeping the error name when it adds something. */
@@ -227,6 +270,21 @@ async function runAgentAttempt(
   // Tool executor
   const toolExecutor = new ToolExecutor(allowedTools);
 
+  const forbiddenTools = new Set(
+    (config.outputContract?.tool_calls?.forbidden_tools ?? []).map(normalizeToolName),
+  );
+  // Throws to end the attempt; `progress.block` makes the stop stick even when
+  // an agent-loop provider catches the throw and calls the next tool.
+  const stopOnForbidden = (id: string, name: string, args: Record<string, unknown>): void => {
+    if (progress.blocked !== undefined) throw new Error(progress.blocked);
+    if (!forbiddenTools.has(normalizeToolName(name))) return;
+    const error = `${FORBIDDEN_TOOL_ERROR_PREFIX} the contract forbids '${name}'; the stage stops without retrying`;
+    progress.tool_calls.push({ id, name, arguments: args, error });
+    config.callbacks?.onToolCallComplete?.({ tool: name, result: undefined, error, duration_ms: 0, timestamp: Date.now() });
+    progress.block(error);
+    throw new Error(error);
+  };
+
   // Track all tool calls made during execution. Shared with the caller so a
   // throw mid-run still reports what already ran.
   const allToolCalls: ToolCall[] = progress.tool_calls;
@@ -264,6 +322,7 @@ async function runAgentAttempt(
           params: args,
           timestamp: tcStart,
         });
+        stopOnForbidden(callId, name, args);
 
         // pre_tool_use: check if hook wants to block this tool call
         if (config.callbacks?.onPreToolUse) {
@@ -431,6 +490,7 @@ async function runAgentAttempt(
         params: tc.arguments,
         timestamp: tcStart,
       });
+      stopOnForbidden(tc.id, tc.name, tc.arguments);
 
       // pre_tool_use: check if hook wants to block this tool call
       let executed!: ToolCall;
