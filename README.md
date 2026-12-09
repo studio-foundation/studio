@@ -284,7 +284,7 @@ studio registry publish <path>      # forks the registry repo and opens a PR
 
 ## Status
 
-**Studio is in beta.** The core works (RALPH loop, pipeline engine, groups, hooks, tools, multi-provider, CLI, API) but expect rough edges, breaking changes, and missing pieces. The architecture is stable; the surface is still moving. Current version is whatever `npm view @studio-foundation/cli version` returns.
+**The config schema and CLI are stable since 1.0.0.** An existing `.studio/` config keeps working until a major version; a breaking change there ships with a major bump and a migration path. The core works (RALPH loop, pipeline engine, groups, hooks, tools, multi-provider, CLI, API), but expect bugs and missing pieces. Current version is the latest [GitHub release](https://github.com/studio-foundation/studio/releases/latest).
 
 **Current priority:** Code Builder end-to-end, Linear webhook to pipeline run to commit + PR.
 
