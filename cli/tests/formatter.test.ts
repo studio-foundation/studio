@@ -284,6 +284,58 @@ describe('formatResult', () => {
     expect(text).toContain('FAILED');
     expect(text).toContain('tool_calls = 0');
   });
+
+  // A stage stopped at its first attempt (forbidden tool, provider 401/403)
+  // exhausted nothing, and a StageRun cannot see max_attempts to tell.
+  function failedStageRun(attempts: number) {
+    const agent_runs = Array.from({ length: attempts }, (_, i) => ({
+      id: `agent-${i + 1}`,
+      agent_name: 'coder',
+      attempt: i + 1,
+      status: 'failed' as const,
+      tool_calls: 0,
+      started_at: '2025-01-01T00:00:00.000Z',
+      completed_at: '2025-01-01T00:01:00.000Z',
+    }));
+    return makeRun({
+      status: 'failed',
+      stages: [
+        {
+          id: 'stage-1',
+          stage_name: 'code-gen',
+          status: 'failed',
+          started_at: '2025-01-01T00:00:00.000Z',
+          completed_at: '2025-01-01T00:01:00.000Z',
+          tasks: [
+            {
+              id: 'task-1',
+              task_name: 'code-gen',
+              status: 'failed',
+              started_at: '2025-01-01T00:00:00.000Z',
+              completed_at: '2025-01-01T00:01:00.000Z',
+              agent_runs,
+            },
+          ],
+        },
+      ],
+    });
+  }
+
+  it('prints a single failed attempt in the singular, without "exhausted"', () => {
+    formatResult(failedStageRun(1));
+
+    const text = output.join('\n');
+    expect(text).toContain('(1 attempt)');
+    expect(text).not.toContain('exhausted');
+  });
+
+  it('prints the count when a stage failed after max_attempts attempts', () => {
+    formatResult(failedStageRun(3));
+
+    const text = output.join('\n');
+    expect(text).toContain('(3 attempts)');
+    expect(text).not.toContain('exhausted');
+  });
 });
 
 describe('formatJson', () => {
