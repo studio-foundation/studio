@@ -478,6 +478,7 @@ export class StageExecutor {
       // the tool error alone: two attempts whose prose differs but whose tool
       // failure does not are exactly the case this catches. (STU-864)
       failureFingerprint: stageDef.agent ? toolErrorFingerprint : undefined,
+      isRetryable: (result) => result.retryable !== false,
       signal,
       onRetry: async (event) => {
         // Extract raw output for diagnostic logging

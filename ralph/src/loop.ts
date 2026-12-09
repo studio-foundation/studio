@@ -43,16 +43,24 @@ export interface RalphConfig<T> {
    * does not vary with it is coming from somewhere the model cannot reach.
    */
   failureFingerprint?: (result: T) => string | undefined;
+  /**
+   * False when the executor reports that no further attempt can change the
+   * outcome, whatever the result looks like. Checked before validation: the
+   * loop returns 'blocked' at once, spending none of the remaining attempts.
+   * Absent means every result is retryable.
+   */
+  isRetryable?: (result: T) => boolean;
   signal?: AbortSignal;
 }
 
 export type RalphResult<T> =
   | { status: 'success'; result: T; attempts: number }
   | { status: 'exhausted'; lastResult: T; failures: string[]; attempts: number }
-  | { status: 'cancelled'; lastResult?: T; attempts: number };
+  | { status: 'cancelled'; lastResult?: T; attempts: number }
+  | { status: 'blocked'; lastResult: T; attempts: number };
 
 export async function ralph<T>(config: RalphConfig<T>): Promise<RalphResult<T>> {
-  const { executor, validator, maxAttempts, retryStrategy, onRetry, onSuccess, onExhausted, isFatal, failureFingerprint, signal } = config;
+  const { executor, validator, maxAttempts, retryStrategy, onRetry, onSuccess, onExhausted, isFatal, failureFingerprint, isRetryable, signal } = config;
 
   let attempt = 1;
   const allFailures: string[] = [];
@@ -83,6 +91,10 @@ export async function ralph<T>(config: RalphConfig<T>): Promise<RalphResult<T>> 
     }
 
     lastResult = result;
+
+    if (isRetryable?.(result) === false) {
+      return { status: 'blocked', lastResult: result, attempts: attempt };
+    }
 
     // 2. Validate
     const validation = await Promise.resolve(validator(result));

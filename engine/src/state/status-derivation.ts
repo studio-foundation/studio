@@ -16,6 +16,8 @@ import type { StageStatus } from '@studio-foundation/contracts';
  * Rules (simple and exhaustive):
  * - ralph 'success' → stage 'success'
  * - ralph 'exhausted' → stage 'failed'
+ * - ralph 'blocked' → stage 'failed' (stopped before spending its retries)
+ * - ralph 'cancelled' → stage 'cancelled'
  * - anything else → error (should never happen)
  */
 export function deriveStageStatus(ralphResult: RalphResult<unknown>): StageStatus {
@@ -23,7 +25,7 @@ export function deriveStageStatus(ralphResult: RalphResult<unknown>): StageStatu
     return 'success';
   }
 
-  if (ralphResult.status === 'exhausted') {
+  if (ralphResult.status === 'exhausted' || ralphResult.status === 'blocked') {
     return 'failed';
   }
 
