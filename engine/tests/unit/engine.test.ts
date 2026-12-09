@@ -503,6 +503,32 @@ describe('PipelineEngine', () => {
     expect(result.stages[0].attempts).toBe(2); // STU-1287: exposed on the record, not only the event
   });
 
+  it('fails the stage after one attempt when the agent calls a tool outside its list (STU-2205)', async () => {
+    const provider = {
+      name: 'anthropic',
+      call: vi.fn().mockResolvedValue({
+        content: '',
+        tool_calls: [{ id: 'call-1', name: 'other-tool', arguments: {} }],
+        finish_reason: 'tool_calls',
+      }),
+    };
+    const toolRegistry = new ToolRegistry();
+    toolRegistry.register({
+      name: 'other-tool',
+      description: 'registered, but not in test-agent\'s list',
+      parameters: { type: 'object', properties: {} },
+      execute: async () => ({ success: true, output: 'ok' }),
+    });
+
+    const engine = createTestEngine({ providerRegistry: providerRegistryOf(provider), toolRegistry });
+    const result = await engine.run({ pipeline: 'simple', input: 'x' });
+
+    expect(result.stages[0].status).toBe('failed');
+    expect(result.stages[0].attempts).toBe(1); // the pipeline allows 2
+    expect(provider.call).toHaveBeenCalledTimes(1);
+    expect(result.stages[0].tasks[0].agent_runs[0].error).toContain("'other-tool'");
+  });
+
   it('fails the stage when an external validator rejects the real output', async () => {
     // required_fields [summary] is satisfied, but the external validator rejects
     // because summary !== 'good'. Without the hook this run would succeed.
