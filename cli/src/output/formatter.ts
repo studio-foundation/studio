@@ -113,8 +113,10 @@ function printStages(
         `${indent}${index} ${name} ${chalk.gray(dots)} ${chalk.red('✗ REJECTED')}${durationText}${tokensText}${timingText}`
       );
     } else if (stage.status === 'failed') {
+      // No "exhausted": a forbidden tool or a provider 401/403 stops a stage at
+      // its first attempt, and a StageRun does not carry max_attempts to tell.
       console.log(
-        `${indent}${index} ${name} ${chalk.gray(dots)} ${chalk.red('✗ FAILED')} (${attempts} attempts exhausted)${durationText}${tokensText}${timingText}`
+        `${indent}${index} ${name} ${chalk.gray(dots)} ${chalk.red('✗ FAILED')} (${attempts} attempt${attempts !== 1 ? 's' : ''})${durationText}${tokensText}${timingText}`
       );
       // Show errors from the last agent run
       const lastAgentRun = stage.tasks[0]?.agent_runs.at(-1);
