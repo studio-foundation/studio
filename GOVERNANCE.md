@@ -211,7 +211,7 @@ Three ways to participate now:
 
 ## Status
 
-Studio is in pre-launch. The kernel is installable (`curl | sh`, `irm | iex`) and the registry is open, but there is no public promotion and no hosted API. The config schema and CLI are stable since 1.0.0.
+The config schema and CLI are stable since 1.0.0: a breaking change there comes with a major version. The kernel is installable (`curl | sh`, `irm | iex`) and the registry is open, but there is no public promotion yet and no hosted API, and bugs are expected.
 
 Two products already run on it and are the kernel's real-world test:
 
