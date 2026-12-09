@@ -4,7 +4,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { runAgent, UNAUTHORIZED_TOOL_ERROR_PREFIX } from '../src/runner.js';
-import type { Provider } from '../src/providers/provider.js';
+import type { AgentLoopProvider, Provider } from '../src/providers/provider.js';
 import type { LLMRequest, LLMResponse } from '@studio-foundation/contracts';
 import { ProviderRegistry } from '../src/providers/registry.js';
 import { ToolRegistry } from '../src/tools/tool-registry.js';
@@ -1014,5 +1014,41 @@ describe('tool whitelist enforcement', () => {
     expect(result.error).toContain(UNAUTHORIZED_TOOL_ERROR_PREFIX);
     expect(result.error).toContain('forbidden-tool');
     expect(result.tool_calls_count).toBe(0);
+    expect(result.retryable).toBe(false);
+  });
+
+  it('stops an agent-loop provider at a tool outside its whitelist, without retrying', async () => {
+    let signalSeen: AbortSignal | undefined;
+    const provider: AgentLoopProvider = {
+      name: 'mock-loop-hallucinate',
+      call: async () => { throw new Error('unused'); },
+      runAgentLoop: async (_req, executeTool, _onToken, signal) => {
+        signalSeen = signal;
+        for (const name of ['forbidden-tool', 'allowed-tool']) {
+          try { await executeTool(name, {}, name); } catch { /* a provider may keep going */ }
+        }
+        return { content: '{}', tool_calls: [], finish_reason: 'stop' };
+      },
+    };
+
+    const toolRegistry = new ToolRegistry();
+    toolRegistry.register(makeTool('allowed-tool'));
+    toolRegistry.register(makeTool('forbidden-tool'));
+    const providerRegistry = new ProviderRegistry();
+    providerRegistry.register(provider);
+
+    const result = await runAgent({
+      agent: { name: 'test-agent', provider: 'mock-loop-hallucinate', model: 'test-model', tools: ['allowed-tool'] },
+      task: { description: 'test hallucination' },
+      context: {},
+      toolRegistry,
+      providerRegistry,
+    });
+
+    expect(signalSeen?.aborted).toBe(true);
+    expect(result.retryable).toBe(false);
+    expect(result.error).toContain(UNAUTHORIZED_TOOL_ERROR_PREFIX);
+    expect(result.error).toContain('forbidden-tool');
+    expect(result.tool_calls[0].error).toContain(UNAUTHORIZED_TOOL_ERROR_PREFIX);
   });
 });

@@ -103,8 +103,8 @@ export interface AgentRunResult extends LoopTiming {
   error?: string;
   /**
    * False when no further attempt can change the outcome: a tool the contract
-   * forbids was called, or the provider refused access (401/403). Absent means
-   * retryable.
+   * forbids or one outside the agent's list was called, or the provider refused
+   * access (401/403). Absent means retryable.
    */
   retryable?: boolean;
 }
@@ -342,11 +342,11 @@ async function runAgentAttempt(
         const executeStart = Date.now();
         const executed = await toolExecutor.execute({ id: callId, name, arguments: args }, config.resolvedContext);
         timing.tool_ms! += Date.now() - executeStart;
-        allToolCalls.push(executed);
 
-        // Hallucination guard: tool not in whitelist → terminal stage error (RALPH fails, not retries)
+        // A tool outside the agent's list is a config or a hallucination no retry fixes: end the stage.
         if (executed.error?.startsWith('Tool not found:')) {
           const unauthorizedError = `${UNAUTHORIZED_TOOL_ERROR_PREFIX} agent attempted to use '${name}', which is not in its allowed tool list`;
+          allToolCalls.push({ ...executed, error: unauthorizedError });
           config.callbacks?.onToolCallComplete?.({
             tool: name,
             result: undefined,
@@ -354,8 +354,10 @@ async function runAgentAttempt(
             duration_ms: Date.now() - tcStart,
             timestamp: Date.now(),
           });
-          return { result: undefined, error: unauthorizedError };
+          progress.block(unauthorizedError);
+          throw new Error(unauthorizedError);
         }
+        allToolCalls.push(executed);
 
         config.callbacks?.onToolCallComplete?.({
           tool: name,
@@ -521,7 +523,7 @@ async function runAgentAttempt(
         }, config.resolvedContext);
         timing.tool_ms! += Date.now() - executeStart;
 
-        // Hallucination guard: tool not in whitelist → terminal stage error
+        // A tool outside the agent's list is a config or a hallucination no retry fixes: end the stage.
         if (executed.error?.startsWith('Tool not found:')) {
           const unauthorizedError = `${UNAUTHORIZED_TOOL_ERROR_PREFIX} agent attempted to use '${tc.name}', which is not in its allowed tool list`;
           executed = { ...executed, error: unauthorizedError };
@@ -543,6 +545,7 @@ async function runAgentAttempt(
             token_usage: tokenAccumulator.total_tokens > 0 ? tokenAccumulator : undefined,
             ...timing,
             error: unauthorizedError,
+            retryable: false,
           };
         }
       }
