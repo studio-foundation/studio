@@ -7,7 +7,9 @@ Since 1.0.0, a breaking change earns a MAJOR bump (before it, a MINOR). Breaking
 
 Full notes for each version live on its [GitHub release](https://github.com/studio-foundation/studio/releases).
 
-## [1.0.0] — 2026-12-09
+## [1.0.1] — 2026-12-09
+
+The first 1.x release. 1.0.0 was never published: its tag name was already reserved by an earlier release, so the stable line starts here.
 
 ### Stability
 
