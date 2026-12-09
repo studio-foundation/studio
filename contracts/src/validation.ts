@@ -13,6 +13,12 @@ export interface ToolCallRequirements {
   required_tool_groups?: string[][];
   counted_tools?: string[];
   /**
+   * Tools this stage must never call. The first call to one ends the attempt
+   * and the stage as failed, without retries: an agent that reached its goal
+   * by a forbidden route has not met the contract, whatever it outputs.
+   */
+  forbidden_tools?: string[];
+  /**
    * Per-tool bounds, keyed by tool name. `minimum`/`maximum` above stay
    * stage-wide: they count every tool together, which says nothing about any
    * individual one once a stage has several. This is what lets a contract say
