@@ -1049,5 +1049,6 @@ describe('tool whitelist enforcement', () => {
     expect(result.retryable).toBe(false);
     expect(result.error).toContain(UNAUTHORIZED_TOOL_ERROR_PREFIX);
     expect(result.error).toContain('forbidden-tool');
+    expect(result.tool_calls[0].error).toContain(UNAUTHORIZED_TOOL_ERROR_PREFIX);
   });
 });

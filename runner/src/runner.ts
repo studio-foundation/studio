@@ -342,11 +342,11 @@ async function runAgentAttempt(
         const executeStart = Date.now();
         const executed = await toolExecutor.execute({ id: callId, name, arguments: args }, config.resolvedContext);
         timing.tool_ms! += Date.now() - executeStart;
-        allToolCalls.push(executed);
 
         // A tool outside the agent's list is a config or a hallucination no retry fixes: end the stage.
         if (executed.error?.startsWith('Tool not found:')) {
           const unauthorizedError = `${UNAUTHORIZED_TOOL_ERROR_PREFIX} agent attempted to use '${name}', which is not in its allowed tool list`;
+          allToolCalls.push({ ...executed, error: unauthorizedError });
           config.callbacks?.onToolCallComplete?.({
             tool: name,
             result: undefined,
@@ -357,6 +357,7 @@ async function runAgentAttempt(
           progress.block(unauthorizedError);
           throw new Error(unauthorizedError);
         }
+        allToolCalls.push(executed);
 
         config.callbacks?.onToolCallComplete?.({
           tool: name,
