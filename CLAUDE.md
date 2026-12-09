@@ -266,6 +266,11 @@ tool_calls:
 what lets a contract say "search as often as you like, but write exactly one draft"
 instead of raising the stage ceiling each time a tool is added.
 
+`forbidden_tools` (same block) checks the path, not the result: the first call to a listed
+tool is not executed, and the stage fails at once without retrying. The runner marks the
+attempt non-retryable (`retryable: false`, also set on a provider 401/403), and RALPH
+returns `blocked`, which `deriveStageStatus` maps to `failed`.
+
 **Note:** Contract YAML uses dot format (`repo_manager.write_file`), runtime uses dash format (`repo_manager-write_file`). The engine transforms.
 
 ### With Rejection Detection (qa-review)
