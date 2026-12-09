@@ -197,7 +197,7 @@ Money is a means of sustainability, never an end.
 
 ## How to contribute
 
-Studio is in active development, distributed as standalone binaries on GitHub Releases (the last npm release is 0.29.0). The version line is `0.x`: the YAML surface still moves, and `1.0` will only mean that an existing `.studio/` config keeps working until a major bump.
+Studio is in active development, distributed as standalone binaries on GitHub Releases (the last npm release is 0.29.0). Since 1.0.0, an existing `.studio/` config keeps working until a major bump.
 
 Three ways to participate now:
 
@@ -211,14 +211,14 @@ Three ways to participate now:
 
 ## Status
 
-Studio is in pre-launch. The kernel is installable (`curl | sh`, `irm | iex`) and the registry is open, but there is no public promotion, no hosted API, and no version 1.0.
+Studio is in pre-launch. The kernel is installable (`curl | sh`, `irm | iex`) and the registry is open, but there is no public promotion and no hosted API. The config schema and CLI are stable since 1.0.0.
 
 Two products already run on it and are the kernel's real-world test:
 
 - [wiki-creator](https://github.com/studio-foundation/wiki-creator) — generates structured wiki pages from EPUB books. Runs its pipelines in CI.
 - [little-chef-by-studio](https://github.com/studio-foundation/little-chef-by-studio) — pipelines working end to end, app still rough.
 
-Both are improved continuously, which is the point: the kernel is exercised by things that keep changing. Interested users can install Studio and test locally. Bugs and incompatibilities are expected — in `0.x`, a config-breaking change costs a minor bump, not a major one.
+Both are improved continuously, which is the point: the kernel is exercised by things that keep changing. Interested users can install Studio and test locally. Bugs are expected; a config-breaking change costs a major bump.
 
 ---
 
