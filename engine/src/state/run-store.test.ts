@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { spawn } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
+import path from 'node:path';
 import { SQLiteRunStore, PgRunStore, InMemoryRunStore } from './run-store.js';
 import type { PipelineRun } from '@studio-foundation/contracts';
 
@@ -127,6 +130,49 @@ describe('SQLiteRunStore', () => {
       const store = new InMemoryRunStore();
       store.savePipelineRun(orphan());
       expect(store.getPipelineRun('run-1')?.status).toBe('interrupted');
+    });
+  });
+
+  describe('lock held by another process', () => {
+    let dir: string;
+
+    beforeEach(() => {
+      dir = mkdtempSync(path.join(os.tmpdir(), 'studio-run-store-'));
+    });
+
+    afterEach(() => {
+      rmSync(dir, { recursive: true, force: true });
+    });
+
+    // Takes the write lock, reports it on stdout, and commits 500 ms later.
+    const HOLD_WRITE_LOCK = `
+      const { DatabaseSync } = require('node:sqlite');
+      const db = new DatabaseSync(process.argv[1]);
+      db.exec('BEGIN IMMEDIATE');
+      process.stdout.write('locked');
+      setTimeout(() => { db.exec('COMMIT'); db.close(); }, 500);
+    `;
+
+    it('waits for the lock instead of failing the save', async () => {
+      const dbPath = path.join(dir, 'runs.db');
+      const store = new SQLiteRunStore(dbPath);
+      const holder = spawn(process.execPath, ['-e', HOLD_WRITE_LOCK, dbPath], {
+        stdio: ['ignore', 'pipe', 'inherit'],
+      });
+      const exited = new Promise((resolve) => holder.once('close', resolve));
+      try {
+        await new Promise<void>((resolve, reject) => {
+          holder.stdout.once('data', () => resolve());
+          holder.once('error', reject);
+          holder.once('close', () => reject(new Error('lock holder exited before taking the lock')));
+        });
+
+        store.savePipelineRun(makeRun({ status: 'success' }));
+        expect(store.getPipelineRun('run-1')?.status).toBe('success');
+      } finally {
+        await exited;
+        store.close();
+      }
     });
   });
 });

@@ -95,7 +95,14 @@ export class SQLiteRunStore implements RunStore {
 
   constructor(dbPath: string) {
     this.db = openDatabase(dbPath);
-    this.db.exec('PRAGMA journal_mode = WAL');
+    // First, so every later statement waits for another process's lock instead of throwing SQLITE_BUSY.
+    this.db.exec('PRAGMA busy_timeout = 5000');
+    try {
+      this.db.exec('PRAGMA journal_mode = WAL');
+    } catch {
+      // Switching a new file to WAL ignores busy_timeout. Losing that race is harmless: the
+      // mode is stored in the file, and an unusable file still throws in initSchema.
+    }
     this.initSchema();
   }
 
