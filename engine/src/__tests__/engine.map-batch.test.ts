@@ -65,10 +65,10 @@ function llm(content: string): LLMResponse {
   };
 }
 
-/** The per-item input is rendered into the prompt as `thing: <item>`; read it back. */
+/** The per-item input is rendered in the Task section as `### thing`; read it back. */
 function itemLabel(request: LLMRequest): string {
   const text = request.messages.map(m => m.content).join('\n');
-  return text.match(/^thing:\s*(.+)$/m)?.[1].trim() ?? 'unknown';
+  return text.match(/^### thing\n\n(.+)$/m)?.[1].trim() ?? 'unknown';
 }
 
 function makeEngine(provider: { name: string }, events?: EngineEvents) {
