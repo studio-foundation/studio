@@ -237,9 +237,11 @@ async function runAgentAttempt(
     }
   }
 
-  // The context block renders the same input in clear; the Task section already
-  // carries it (tokenized or, out of scope, verbatim).
-  const contextForPrompt = mw && context.input !== undefined
+  // `additional_context` is the stage input in prose; the Task section already
+  // carries that input, so rendering both sends it to the model twice — and,
+  // under anonymization, the context copy would be in clear. Script stages read
+  // the whole context on stdin and never reach this point.
+  const contextForPrompt = context.input !== undefined
     ? { ...context, additional_context: undefined }
     : context;
 
