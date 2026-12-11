@@ -70,6 +70,7 @@ studio run <pipeline> --input "..."              # Run a pipeline
 studio run <pipeline> --input-file X.yaml        # Run with input from file
 studio run <pipeline> --live                     # Stream tool calls in real-time
 studio run <pipeline> --provider mock            # Test without API calls
+studio run <pipeline> --provider X --model Y     # Override the provider and the model of every stage
 studio run <pipeline> --anonymize                # Anonymize PII before sending to LLM
 studio run <pipeline> --anonymize --include-cleartext  # Keep original values in --json and the run log
 studio run <pipeline> --output-file out.json     # Last stage's full output, as JSON
@@ -79,6 +80,12 @@ studio replay <run-id>                           # Replay a completed run
 studio validate <contract> <output.json>         # Validate output against contract
 studio list pipelines                            # List available pipelines (also: agents, runs)
 ```
+
+### Overriding the provider or the model
+
+`--provider <name>` and `--model <name>` replace the provider and the model of every stage, over what the agent YAML and `config.yaml` say. `studio replay <run-id> --restart --stage <s>` takes both too, for the stages it re-executes.
+
+`defaults.model` belongs to `defaults.provider`. When `--provider` names a different provider and an agent has no `model:` of its own, the run stops before its first stage and asks for `--model`, rather than sending that provider a model it does not have. `--provider mock` is exempt.
 
 ### Getting a stage's output back
 

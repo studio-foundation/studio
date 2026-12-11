@@ -37,6 +37,7 @@ interface RunOptions {
   verbose?: boolean;
   live?: boolean;
   provider?: string;
+  model?: string;
   anonymize?: boolean;
   includeCleartext?: boolean;
   streamItems?: boolean;
@@ -472,7 +473,7 @@ export async function runCommand(pipelineName: string, options: RunOptions): Pro
         openaiResponses: config.providers?.openai ? { apiKey: config.providers.openai.apiKey } : undefined,
         ollama: config.providers?.ollama,
         claudeCode: config.providers?.['claude-code'] !== undefined
-          ? { model: config.defaults?.model }
+          ? { model: options.model || config.defaults?.model }
           : undefined,
       }
     );
@@ -617,6 +618,7 @@ export async function runCommand(pipelineName: string, options: RunOptions): Pro
       defaultModel: config.defaults?.model,
       runtimes: config.runtimes,
       ...(options.provider ? { providerOverride: options.provider } : {}),
+      ...(options.model ? { modelOverride: options.model } : {}),
       ...(process.stdin.isTTY && process.stdout.isTTY && !options.json && config.interactive !== false
         ? {
             askHuman: async (question: string) =>
