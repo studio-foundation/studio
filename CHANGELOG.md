@@ -7,6 +7,21 @@ Since 1.0.0, a breaking change earns a MAJOR bump (before it, a MINOR). Breaking
 
 Full notes for each version live on its [GitHub release](https://github.com/studio-foundation/studio/releases).
 
+## [1.1.0] — 2026-12-11
+
+### CLI
+
+- `studio run` and `studio replay --restart` take `--model <name>`, which replaces the model of every stage, over the agent YAML and `config.yaml`. (#394, STU-2257)
+- `--provider` naming a provider other than `defaults.provider` now stops the run before its first stage when an agent has no `model:` of its own and no `--model` is given, instead of sending that provider another provider's model name. `--provider mock` is exempt. (#394, STU-2257)
+
+### Runner
+
+- A stage that includes `input` sends it to the model once, under `## Task`, instead of a second time under `## Additional Context`. This shortens the prompt of any agent stage using the default `context.include`. (#393, STU-2245)
+
+### Engine
+
+- Runs started together in one project wait for each other's lock on `runs.db`, for up to 5 seconds, instead of failing with `database is locked`. (#392, STU-2239)
+
 ## [1.0.1] — 2026-12-09
 
 The first 1.x release. 1.0.0 was never published: its tag name was already reserved by an earlier release, so the stable line starts here.
