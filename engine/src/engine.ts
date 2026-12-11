@@ -39,6 +39,7 @@ import { StageExecutor } from './pipeline/stage-executor.js';
 import { GroupOrchestrator } from './pipeline/group-orchestrator.js';
 import { MapOrchestrator } from './pipeline/map-orchestrator.js';
 import { FileSystemMapItemCache } from './pipeline/map-item-cache.js';
+import { assertOverrideHasModel } from './pipeline/model-override.js';
 import { CallOrchestrator } from './pipeline/call-orchestrator.js';
 import { join } from 'node:path';
 import { KEYMAP_TTL_MS, keymapDir, purgeKeymaps } from './keymap-store.js';
@@ -52,6 +53,7 @@ export interface EngineConfig {
   toolRegistry?: ToolRegistry;  // optional — not needed for script-only pipelines
   db?: AnyRunStore;
   providerOverride?: string;
+  modelOverride?: string;
   /**
    * Skills content from active plugins, keyed by plugin name.
    * Each entry is an array of formatted markdown strings to inject
@@ -190,6 +192,7 @@ export class PipelineEngine {
       configsDir: config.configsDir,
       pluginSkills: config.pluginSkills,
       providerOverride: config.providerOverride,
+      modelOverride: config.modelOverride,
       defaultProvider: config.defaultProvider,
       defaultModel: config.defaultModel,
       runtimes: config.runtimes,
@@ -241,6 +244,15 @@ export class PipelineEngine {
     const pipeline: PipelineDefinition = input.pipelineDef
       ? input.pipelineDef
       : await loadPipelineByName(input.pipeline!, projectPaths.pipelinesDir);
+
+    const skipSet: Set<string> =
+      input.resumeFromStage
+        ? buildSkipSet(pipeline.stages, input.resumeFromStage)
+        : new Set();
+
+    // Before the run is recorded or anything executes: a later stage's mismatch
+    // must not surface after the earlier ones were paid for.
+    await assertOverrideHasModel(pipeline.stages, skipSet, projectPaths, this.config);
 
     // 2. Create the PipelineRun
     const pipelineRun: PipelineRun = {
@@ -332,11 +344,6 @@ export class PipelineEngine {
     pipelineContext.anonymizeFields = input.anonymizeFields;
 
     // Pre-populate context from prior run if resuming
-    const skipSet: Set<string> =
-      input.resumeFromStage
-        ? buildSkipSet(pipeline.stages, input.resumeFromStage)
-        : new Set();
-
     if (input.resumeFromStage) {
       for (const [stageName, output] of input.priorStageOutputs ?? []) {
         addStageOutput(pipelineContext, stageName, output);

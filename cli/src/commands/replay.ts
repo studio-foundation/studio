@@ -310,6 +310,7 @@ interface RestartOptions {
   stage: string;
   verbose?: boolean;
   provider?: string;
+  model?: string;
 }
 
 export async function restartCommand(
@@ -378,7 +379,7 @@ export async function restartCommand(
         openaiResponses: config.providers?.openai ? { apiKey: config.providers.openai.apiKey } : undefined,
         ollama: config.providers?.ollama,
         claudeCode: config.providers?.['claude-code'] !== undefined
-          ? { model: config.defaults?.model }
+          ? { model: options.model || config.defaults?.model }
           : undefined,
       }
     );
@@ -460,6 +461,7 @@ export async function restartCommand(
       defaultModel: config.defaults?.model,
       runtimes: config.runtimes,
       ...(options.provider ? { providerOverride: options.provider } : {}),
+      ...(options.model ? { modelOverride: options.model } : {}),
     };
 
     const spawner = new DirectEngineSpawner(engineConfig);

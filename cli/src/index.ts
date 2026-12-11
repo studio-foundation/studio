@@ -51,6 +51,7 @@ program
   .option('--repo-url <url>', 'Git URL to clone as target repository')
   .option('--config <path>', 'Path to .studiorc.yaml config file')
   .option('--provider <name>', 'Override LLM provider for all stages (e.g. mock)')
+  .option('--model <name>', 'Override the model for all stages')
   .option('--json', 'Output results as JSON')
   .option('--verbose', 'Show detailed execution logs')
   .option('--live', 'Show live per-tool-call spinners during execution')
@@ -81,13 +82,14 @@ program
   .option('--restart', 'Re-execute pipeline from a specific stage (requires --stage)')
   .option('--stage <index|name>', 'Stage index (0-based) or name to restart from (use with --restart)')
   .option('--provider <name>', 'Override LLM provider (e.g. mock) — applies to resumed stages only')
-  .action((runId: string, options: { verbose?: boolean; restart?: boolean; stage?: string; provider?: string }) => {
+  .option('--model <name>', 'Override the model — applies to resumed stages only')
+  .action((runId: string, options: { verbose?: boolean; restart?: boolean; stage?: string; provider?: string; model?: string }) => {
     if (options.restart) {
       if (!options.stage) {
         console.error(chalk.red('Error: --restart requires --stage <index|name>'));
         process.exit(1);
       }
-      return restartCommand(runId, { stage: options.stage, verbose: options.verbose, provider: options.provider });
+      return restartCommand(runId, { stage: options.stage, verbose: options.verbose, provider: options.provider, model: options.model });
     }
     return replayCommand(runId, options);
   });

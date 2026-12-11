@@ -9,6 +9,7 @@ import type {
   TaskRun,
   AgentRun,
   OutputContract,
+  AgentConfig,
   ResolvedAgentConfig,
   TokenUsage,
   ToolCall,
@@ -95,6 +96,7 @@ export interface StageExecutorConfig {
   configsDir: string;
   pluginSkills?: Record<string, string[]>;
   providerOverride?: string;
+  modelOverride?: string;
   defaultProvider?: string;
   defaultModel?: string;
   runtimes?: Record<string, string>;
@@ -104,6 +106,12 @@ export interface StageExecutorConfig {
 
 export class StageExecutor {
   constructor(private config: StageExecutorConfig) {}
+
+  /** Run-level override first, then the agent YAML, then the config.yaml default. */
+  private resolveProviderAndModel(agent: AgentConfig): void {
+    agent.provider = this.config.providerOverride || agent.provider || this.config.defaultProvider;
+    agent.model = this.config.modelOverride || agent.model || this.config.defaultModel;
+  }
 
   async execute(
     stageDef: StageDefinition,
@@ -169,12 +177,7 @@ export class StageExecutor {
     let projectSkills: SkillContent[] = [];
     if (stageDef.agent) {
       agentConfig = await loadAgentProfile(stageDef.agent, paths.agentsDir);
-      // Apply defaults from config.yaml when agent YAML omits provider/model
-      if (!agentConfig.provider) agentConfig.provider = this.config.defaultProvider;
-      if (!agentConfig.model) agentConfig.model = this.config.defaultModel;
-      if (this.config.providerOverride) {
-        agentConfig.provider = this.config.providerOverride;
-      }
+      this.resolveProviderAndModel(agentConfig);
       if (!agentConfig.provider) {
         throw new Error(`Agent '${stageDef.agent}' has no provider and no default is configured. Run: studio config set provider <name>`);
       }
@@ -195,11 +198,7 @@ export class StageExecutor {
         }
         const summarizerName = agentConfig.compact.summarizer;
         compactAgentConfig = await loadAgentProfile(summarizerName, paths.agentsDir);
-        if (!compactAgentConfig.provider) compactAgentConfig.provider = this.config.defaultProvider;
-        if (!compactAgentConfig.model) compactAgentConfig.model = this.config.defaultModel;
-        if (this.config.providerOverride) {
-          compactAgentConfig.provider = this.config.providerOverride;
-        }
+        this.resolveProviderAndModel(compactAgentConfig);
         if (!compactAgentConfig.provider) {
           throw new Error(`Agent '${summarizerName}' (compact.summarizer) has no provider and no default is configured. Run: studio config set provider <name>`);
         }
