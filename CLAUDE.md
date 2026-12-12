@@ -125,9 +125,9 @@ Most of these are checked by `pnpm check:invariants`, blocking in CI. Loosening 
 
 ## Versioning & Releases
 
-Studio uses **unified (lockstep) versioning**: the root and all 6 packages always share one version. There is no independent per-package versioning — "which version is anonymizer?" is the wrong question; it's always the current Studio version.
+Studio has **one version**: the `version` in `cli/package.json`. The root and the five other packages carry none, and all seven are `private: true`. There is no per-package versioning — "which version is anonymizer?" is the wrong question; it's always the current Studio version.
 
-- **One version, bumped together.** Never hand-edit a single package's `version`. Run `pnpm version:bump <semver>` ([scripts/bump-version.mjs](scripts/bump-version.mjs)), which rewrites all 7 `package.json` files (root + 6 packages) to the same number. `studio --version` reads it from `cli/package.json`.
+- **One line per release.** A bump edits `version` in `cli/package.json` and nothing else. `studio --version` reads it from there, inlined at build time by [scripts/gen-bundled-assets.mjs](scripts/gen-bundled-assets.mjs). Never add a `version` to another `package.json`: npm publishing stopped at 0.29.0, so a second number has no reader and only drifts.
 - **`workspace:*` for internal deps.** Packages never pin each other's version, so a bump needs no cross-package coordination.
 - **Bump at release time, not per PR.** Feature and fix PRs do NOT touch the version. When releasing, a dedicated `chore: bump version to X.Y.Z` commit batches all merged work into one bump.
 - **Semver rule.** Classify by **reachable surface, not by lines added.** The whole rule reduces to one question about a change:

@@ -1,7 +1,7 @@
 # Changelog
 
-All notable changes to Studio. The root and all 6 packages share one version
-([unified versioning](CLAUDE.md#versioning--releases)) — an entry here covers every package.
+All notable changes to Studio. Studio has one version, the one in `cli/package.json`
+([versioning](CLAUDE.md#versioning--releases)) — an entry here covers every package.
 
 Since 1.0.0, a breaking change earns a MAJOR bump (before it, a MINOR). Breaking entries are marked.
 
