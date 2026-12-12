@@ -1,6 +1,6 @@
 {
   "name": "@studio-foundation/runner",
-  "version": "1.1.0",
+  "private": true,
   "description": "Multi-provider LLM agent runner with tool plugin execution (Anthropic, OpenAI, mock). Used by Studio.",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

@@ -1,5 +1,6 @@
 {
   "name": "@studio-foundation/cli",
+  "private": true,
   "version": "1.1.0",
   "description": "CLI for Studio — declarative YAML runtime for AI agents with structured output validation",
   "type": "module",

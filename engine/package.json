@@ -1,6 +1,6 @@
 {
   "name": "@studio-foundation/engine",
-  "version": "1.1.0",
+  "private": true,
   "description": "Pipeline orchestration, state machine, and lifecycle hooks for Studio",
   "type": "module",
   "main": "./dist/index.js",
