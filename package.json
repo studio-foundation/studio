@@ -1,6 +1,7 @@
 {
   "name": "studio",
   "private": true,
+  "packageManager": "pnpm@10.34.10",
   "description": "Studio — Declarative YAML runtime for AI agents (monorepo)",
   "license": "AGPL-3.0-only",
   "engines": {
