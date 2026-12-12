@@ -78,7 +78,7 @@ As GitHub, GitLab, and Bitbucket are to `git`: products built on a free tool wit
 
 ## Technical architecture
 
-Studio is a monorepo of six packages, plus a template system. All packages share one version, bumped in lockstep.
+Studio is a monorepo of six packages, plus a template system. All packages share one version, the one in `cli/package.json`.
 
 ```
 @studio-foundation/cli          Terminal interface

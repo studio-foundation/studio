@@ -99,8 +99,8 @@ DEBUG=studio:* studio run <pipeline>
 - [Conventional commits](https://www.conventionalcommits.org/): `feat(runner): …`,
   `fix(engine): …`, `docs: …`, `chore: …`, `test: …`, `refactor: …`.
 - One logical change per commit. Don't batch unrelated fixes.
-- **Do not touch the version.** Studio uses unified versioning across the 8
-  `package.json` files, bumped in a dedicated release commit — never in a feature PR.
+- **Do not touch the version.** Studio's only version is the `version` in
+  `cli/package.json`, bumped in a dedicated release commit — never in a feature PR.
 
 ## Pull requests
 

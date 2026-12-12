@@ -5,7 +5,7 @@ description: Use when releasing Studio — choosing the next version number, bum
 
 # Bump Version
 
-Studio uses unified versioning: the root and all 6 packages always share one number. The level is derived from the commits since the last **published GitHub release**, never from git tags — a burned tag is not evidence a version shipped.
+Studio has one version, the `version` in `cli/package.json`; no other `package.json` carries one. The level is derived from the commits since the last **published GitHub release**, never from git tags — a burned tag is not evidence a version shipped.
 
 Studio ships as GitHub Release binaries only. npm stopped at 0.29.0 (its token expires every 90 days and the passkey blocks automating a renewal), and its publish workflow was removed.
 
@@ -40,7 +40,7 @@ State the proposed level with the specific commits that justify it, then confirm
 ```bash
 git fetch origin
 git worktree add --no-track -b chore/bump-X.Y.Z .worktrees/bump-X.Y.Z origin/main
-pnpm version:bump X.Y.Z    # rewrites all 7 package.json — never hand-edit one
+# set "version" in cli/package.json to X.Y.Z — the only version Studio has
 pnpm build
 ```
 
@@ -97,7 +97,7 @@ version.
   explicit pattern list; a workflow using anything else dies with `startup_failure` and no
   job logs. Check `gh api repos/studio-foundation/studio/actions/permissions/selected-actions`.
 - **Calling a breaking change MINOR.** That was the 0.x rule; since 1.0.0, breaking is MAJOR.
-- **Hand-editing one `package.json`.** Use `pnpm version:bump`; all 7 move together.
+- **Adding a `version` to another `package.json`.** Only `cli/package.json` carries one; a second number has no reader and drifts.
 - **Bumping inside a feature PR.** Bumps are their own commit, at release time.
 - **Shipping a version with no `CHANGELOG.md` entry.** Write it in the bump commit; after the release is cut nobody comes back for it.
 - **Committing the bump without a sign-off.** The DCO check blocks the merge on any commit
